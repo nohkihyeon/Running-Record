@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+<rect width="400" height="400" fill="#10151C"></rect>
+<path d="M0 30 L400 -8" stroke="#1B222B" stroke-width="4.4" fill="none"></path><path d="M0 168 L400 188" stroke="#1B222B" stroke-width="4.0" fill="none"></path><path d="M0 254 L400 230" stroke="#1B222B" stroke-width="2.8" fill="none"></path><path d="M0 212 L400 249" stroke="#1B222B" stroke-width="3.3" fill="none"></path><path d="M0 120 L400 114" stroke="#1B222B" stroke-width="2.9" fill="none"></path><path d="M0 180 L400 175" stroke="#1B222B" stroke-width="4.3" fill="none"></path><path d="M0 356 L400 365" stroke="#1B222B" stroke-width="3.0" fill="none"></path><path d="M367 0 L351 400" stroke="#1B222B" stroke-width="2.3" fill="none"></path><path d="M292 0 L265 400" stroke="#1B222B" stroke-width="2.3" fill="none"></path><path d="M281 0 L256 400" stroke="#1B222B" stroke-width="3.3" fill="none"></path><path d="M71 0 L68 400" stroke="#1B222B" stroke-width="4.9" fill="none"></path><path d="M268 0 L297 400" stroke="#1B222B" stroke-width="3.5" fill="none"></path><path d="M245 0 L275 400" stroke="#1B222B" stroke-width="2.3" fill="none"></path><path d="M87 0 L84 400" stroke="#1B222B" stroke-width="2.8" fill="none"></path>
+<path d="M0 130 C 140 110, 240 200, 400 180 L400 265 C 250 285, 120 200, 0 225 Z" fill="#16283E"></path>
+<path d="M20 350 q60 -30 120 -10 q40 14 70 40 l-210 20 z" fill="#15251E" opacity="0.7"></path>
+<path d="M0 120 L400 96" stroke="#232B36" stroke-width="8" fill="none" opacity="0.8"></path>
+<path d="M60 0 L110 400" stroke="#232B36" stroke-width="6" fill="none" opacity="0.7"></path>
+<path d="M300 0 L340 400" stroke="#232B36" stroke-width="7" fill="none" opacity="0.7"></path>
+<path d="M60 110 C 120 150, 140 200, 200 225 S 300 265, 345 300" stroke="#000" stroke-opacity="0.5" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>
+<path d="M60 110 C 120 150, 140 200, 200 225 S 300 265, 345 300" stroke="#C8F542" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>
+<circle cx="60" cy="110" r="10" fill="#C8F542"></circle>
+</svg>
