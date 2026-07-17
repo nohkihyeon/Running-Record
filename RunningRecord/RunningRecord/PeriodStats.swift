@@ -76,16 +76,26 @@ func summarize(
             symbols[cal.component(.weekday, from: day) - 1]
         }
 
-    case .days30:
-        label = "지난 30일"
-        deltaSub = "이전 30일 대비"
-        let start = cal.date(byAdding: .day, value: -29, to: today)!
-        range = start..<tomorrow
-        prevRange = cal.date(byAdding: .day, value: -30, to: start)!..<start
-        let df = DateFormatter()
-        df.dateFormat = "M/d"
-        bars = dailyBars(days: 30) { i, day in
-            (i == 0 || i == 14 || i == 29) ? df.string(from: day) : ""
+    case .all:
+        label = "전체"
+        deltaSub = ""
+        
+        let workoutYears = workouts.map { cal.component(.year, from: $0.startDate) }
+        let minYear = workoutYears.min() ?? cal.component(.year, from: now)
+        let maxYear = workoutYears.max() ?? cal.component(.year, from: now)
+        
+        let years = Array(minYear...maxYear)
+        let yrStart = cal.date(from: DateComponents(year: minYear, month: 1, day: 1))!
+        range = yrStart..<tomorrow
+        prevRange = now..<now
+        
+        bars = years.map { yr in
+            let yStart = cal.date(from: DateComponents(year: yr, month: 1, day: 1))!
+            let yEnd = cal.date(byAdding: .year, value: 1, to: yStart)!
+            let km = workouts
+                .filter { $0.startDate >= yStart && $0.startDate < yEnd }
+                .reduce(0) { $0 + $1.distanceKm }
+            return BarDatum(id: yr, label: "\(yr)년", km: km)
         }
 
     case .month:

@@ -1,0 +1,25 @@
+# Xcode
+#
+build/
+DerivedData/
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.perspectivev3
+xcuserdata/
+*.xcworkspace
+!default.xcworkspace
+xcshareddata/
+!default.xcshareddata
+*.moved-aside
+*.xcuserstate
+
+# SwiftData / SQLite
+*.store
+*.store-shm
+*.store-wal
+
+# macOS
+.DS_Store
+**/Files/
+**/DerivedData/
