@@ -4,17 +4,19 @@ import SwiftData
 struct ShoeDetailView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
-    
+
     let shoe: Shoe
-    
+
     @State private var assignTarget: RunWorkout?
     @State private var detail: RunWorkout?
-    
+    /// 단위(km/mi) 변경 시 뷰 갱신용 구독
+    @AppStorage("useMiles") private var useMiles = false
+
     // 이 신발의 운동 기록 필터링 (최신 날짜순)
     var shoeWorkouts: [RunWorkout] {
         (shoe.workouts ?? []).sorted(by: { $0.startDate > $1.startDate })
     }
-    
+
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
@@ -22,7 +24,7 @@ struct ShoeDetailView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(alignment: .center, spacing: 14) {
                         ShoePhotoView(photoData: shoe.photoData, size: 76, cornerRadius: 16)
-                        
+
                         VStack(alignment: .leading, spacing: 6) {
                             HStack(spacing: 6) {
                                 Text(shoe.name)
@@ -32,10 +34,10 @@ struct ShoeDetailView: View {
                                     badge("기본", color: Theme.accent)
                                 }
                                 if shoe.isRetired {
-                                    badge("은퇴", color: .secondary)
+                                    badge("방출", color: .secondary)
                                 }
                             }
-                            
+
                             // 진행률
                             HStack(spacing: 6) {
                                 Circle()
@@ -43,15 +45,15 @@ struct ShoeDetailView: View {
                                     .overlay(
                                         Circle()
                                             .trim(from: 0.0, to: CGFloat(shoe.progress))
-                                            .stroke(Theme.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                                            .stroke(gaugeColor(for: shoe.progress), style: StrokeStyle(lineWidth: 3, lineCap: .round))
                                             .rotationEffect(.degrees(-90))
                                     )
                                     .frame(width: 16, height: 16)
-                                
+
                                 HStack(alignment: .firstTextBaseline, spacing: 2) {
                                     Text("\(Fmt.km(shoe.totalKm, digits: shoe.totalKm.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 1))")
                                         .font(.system(size: 14, weight: .bold))
-                                    Text("/ \(Fmt.int(shoe.goalKm)) \(Fmt.distanceUnit())")
+                                    Text("/ \(Fmt.intKm(shoe.goalKm)) \(Fmt.distanceUnit())")
                                         .font(.system(size: 10, weight: .bold))
                                         .foregroundStyle(.secondary)
                                 }
@@ -60,16 +62,16 @@ struct ShoeDetailView: View {
                         }
                         Spacer()
                     }
-                    
+
                     // 누적 지표 그리드
                     HStack(spacing: 0) {
                         metricItem(value: "\(shoe.runCount)", label: "달리기")
                         metricItem(value: shoe.averagePaceString, label: "평균 페이스")
                         metricItem(value: shoe.totalDurationString, label: "시간")
                     }
-                    
+
                     Divider()
-                    
+
                     Text(shoe.activePeriodString)
                         .font(.system(size: 12.5))
                         .foregroundStyle(.secondary)
@@ -80,7 +82,7 @@ struct ShoeDetailView: View {
                     RoundedRectangle(cornerRadius: 24, style: .continuous)
                         .strokeBorder(Theme.cardStroke, lineWidth: 0.5)
                 )
-                
+
                 // 해당 신발의 러닝 기록 헤더
                 HStack {
                     Text("러닝 기록")
@@ -92,7 +94,7 @@ struct ShoeDetailView: View {
                 }
                 .padding(.horizontal, 4)
                 .padding(.top, 8)
-                
+
                 // 러닝 기록 목록
                 LazyVStack(spacing: 10) {
                     ForEach(shoeWorkouts) { workout in
@@ -105,7 +107,7 @@ struct ShoeDetailView: View {
                         }
                     }
                 }
-                
+
                 if shoeWorkouts.isEmpty {
                     VStack(spacing: 12) {
                         Image(systemName: "figure.run")
@@ -132,7 +134,7 @@ struct ShoeDetailView: View {
             WorkoutDetailView(workout: workout)
         }
     }
-    
+
     private func badge(_ text: String, color: Color) -> some View {
         Text(text)
             .font(.system(size: 10, weight: .bold))
@@ -141,7 +143,7 @@ struct ShoeDetailView: View {
             .padding(.vertical, 2)
             .overlay(Capsule().strokeBorder(color.opacity(0.4), lineWidth: 1))
     }
-    
+
     private func metricItem(value: String, label: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(value)

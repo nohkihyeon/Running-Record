@@ -6,6 +6,8 @@ struct RunsListView: View {
     @Query(sort: \RunWorkout.startDate, order: .reverse) private var workouts: [RunWorkout]
     @State private var assignTarget: RunWorkout?
     @State private var detail: RunWorkout?
+    /// 단위(km/mi) 변경 시 뷰 갱신용 구독
+    @AppStorage("useMiles") private var useMiles = false
 
     var body: some View {
         NavigationStack {

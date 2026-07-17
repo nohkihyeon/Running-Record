@@ -160,22 +160,3 @@ struct BarsStrip: View {
         .frame(height: height, alignment: .bottom)
     }
 }
-
-// MARK: - 얇은 진행 게이지 바
-
-struct GaugeBar: View {
-    let fraction: Double
-
-    var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color(.quaternarySystemFill))
-                Capsule()
-                    .fill(gaugeColor(for: fraction))
-                    .frame(width: max(6, geo.size.width * min(fraction, 1)))
-            }
-        }
-        .frame(height: 6)
-        .animation(.spring(duration: 0.3), value: fraction)
-    }
-}

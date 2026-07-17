@@ -26,29 +26,29 @@ func makeSplits(
     var lastT = 0.0
     var lastAlt = points[0].alt
     var kmIndex = 1
-    
+
     // 단위 선택에 따른 스플릿 임계 거리 계산 (마일이면 1609.34m, 킬로미터면 1000m)
     let threshold = Fmt.useMiles ? 1609.34 : 1000.0
-    
+
     for i in 1..<points.count {
         acc += haversineMeters(points[i - 1], points[i])
         if acc >= Double(kmIndex) * threshold {
             let t = points[i].t
             let splitDur = t - lastT
-            
+
             // 평균 심박수
             let hrSeg = hr.filter { $0.t > lastT && $0.t <= t }
             let avgHR = hrSeg.isEmpty ? nil : Int((hrSeg.map(\.bpm).reduce(0, +) / Double(hrSeg.count)).rounded())
-            
+
             // 평균 파워 (W)
             let pwrSeg = power.filter { $0.t > lastT && $0.t <= t }
             let avgPwr = pwrSeg.isEmpty ? nil : Int((pwrSeg.map(\.val).reduce(0, +) / Double(pwrSeg.count)).rounded())
-            
+
             // 평균 케이던스 (SPM)
             let stepsSeg = steps.filter { $0.t > lastT && $0.t <= t }
             let totalSteps = stepsSeg.reduce(0) { $0 + $1.val }
             let avgCad = splitDur > 0 ? Int((totalSteps / (splitDur / 60.0)).rounded()) : nil
-            
+
             result.append(SplitData(
                 id: kmIndex,
                 paceSec: splitDur,
@@ -107,7 +107,11 @@ func normalize(_ values: [Double]) -> [Double] {
 struct WorkoutDetailView: View {
     let workout: RunWorkout
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
     @State private var assignSheet = false
+    @State private var showFullMap = false
+    /// 단위(km/mi) 변경 시 뷰 갱신용 구독
+    @AppStorage("useMiles") private var useMiles = false
     @State private var hrSeries: [(t: Double, bpm: Double)] = []
     @State private var powerSeries: [(t: Double, val: Double)] = []
     @State private var stepSeries: [(t: Double, val: Double)] = []
@@ -149,21 +153,46 @@ struct WorkoutDetailView: View {
                         Image(systemName: "xmark")
                     }
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        shareWorkout()
+                    } label: {
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                }
             }
             .sheet(isPresented: $assignSheet) {
                 ShoeAssignSheet(workout: workout)
                     .presentationDetents([.medium])
             }
+            .fullScreenCover(isPresented: $showFullMap) {
+                FullRouteMapView(workout: workout)
+            }
             .task {
                 async let hr = HealthKitManager.shared.heartRateSeries(from: workout.startDate, to: workout.endDate)
                 async let pwr = HealthKitManager.shared.quantitySeries(for: .runningPower, from: workout.startDate, to: workout.endDate, unit: .watt())
                 async let steps = HealthKitManager.shared.quantitySeries(for: .stepCount, from: workout.startDate, to: workout.endDate, unit: .count())
-                
+
                 let (hrRes, pwrRes, stepsRes) = await (hr, pwr, steps)
                 hrSeries = hrRes
                 powerSeries = pwrRes
                 stepSeries = stepsRes
             }
+        }
+    }
+
+    // MARK: 공유 (지도 + 지표 이미지 렌더)
+
+    private func shareWorkout() {
+        Task {
+            let mapImage = await MapSnapshotService.shared.thumbnail(
+                for: workout,
+                size: CGSize(width: 760, height: 460),
+                dark: scheme == .dark
+            )
+            let card = WorkoutShareCard(workout: workout, mapImage: mapImage)
+            guard let image = renderShareImage(card, width: 380, scheme: scheme) else { return }
+            presentShareSheet(items: [image])
         }
     }
 
@@ -208,11 +237,12 @@ struct WorkoutDetailView: View {
             Metric(value: workout.avgSpeedKmh.map { Fmt.km($0, digits: 1) } ?? "–", unit: Fmt.useMiles ? "MPH" : "KM/H", label: "평균 속도"),
             Metric(value: workout.avgPower.map { Fmt.int($0) } ?? "–", unit: "W", label: "평균 파워"),
             Metric(value: workout.avgCadence.map { Fmt.int($0) } ?? "–", unit: "SPM", label: "평균 케이던스"),
+            Metric(value: workout.calories.map { Fmt.int($0) } ?? "–", unit: "KCAL", label: "칼로리"),
             Metric(value: workout.elevationGainM.map { Fmt.int($0) } ?? "–", unit: "M", label: "상승 고도"),
         ]
     }
 
-    // MARK: 지도 (상세는 라이브 지도 허용, 인터랙션은 끔)
+    // MARK: 지도 (상세는 라이브 지도 허용, 인터랙션은 끔 — 탭하면 풀스크린)
 
     private var routeMap: some View {
         let coords = points.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
@@ -226,6 +256,17 @@ struct WorkoutDetailView: View {
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .strokeBorder(Theme.cardStroke, lineWidth: 0.5)
         )
+        .overlay(alignment: .topTrailing) {
+            // 풀스크린 확대 가능 어포던스
+            Image(systemName: "arrow.down.left.and.arrow.up.right")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(.primary)
+                .padding(9)
+                .background(.thinMaterial, in: Circle())
+                .padding(10)
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .onTapGesture { showFullMap = true }
         .padding(.top, 14)
     }
 
@@ -361,9 +402,9 @@ struct WorkoutDetailView: View {
         return VStack(alignment: .leading, spacing: 0) {
             sectionTitle("고도")
             HStack {
-                Text("평균 \(Fmt.km(avg, digits: 1)) M")
+                Text("평균 \(Fmt.num(avg, digits: 1)) M")
                 Spacer()
-                Text("\(Fmt.km(lo, digits: 1))–\(Fmt.km(hi, digits: 1)) M")
+                Text("\(Fmt.num(lo, digits: 1))–\(Fmt.num(hi, digits: 1)) M")
             }
             .font(.system(size: 13))
             .monospacedDigit()

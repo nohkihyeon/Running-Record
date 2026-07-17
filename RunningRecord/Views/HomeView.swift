@@ -9,6 +9,8 @@ struct HomeView: View {
     @State private var showProfile = false
     @State private var showHealthKitStatus = false
     @State private var selectedDate: Date = .now
+    /// 단위(km/mi) 변경 시 이 뷰가 다시 그려지도록 구독 (Fmt는 UserDefaults 직접 참조라 자체 갱신 안 됨)
+    @AppStorage("useMiles") private var useMiles = false
 
     private var summary: PeriodSummary { summarize(workouts, period: period, now: selectedDate) }
 
@@ -23,7 +25,7 @@ struct HomeView: View {
         let runCount = summary.runCount
         let cal = Calendar.current
         let days: Double
-        
+
         switch period {
         case .week7:
             days = 7
@@ -40,7 +42,7 @@ struct HomeView: View {
                 days = 365
             }
         }
-        
+
         let weeks = days / 7.0
         let avg = Double(runCount) / weeks
         return String(format: "%.1f", avg)
@@ -49,7 +51,7 @@ struct HomeView: View {
     private func getSelectedBarSummary(selection: Int) -> SelectedBarSummary? {
         let cal = Calendar.current
         let yearNum = cal.component(.year, from: selectedDate)
-        
+
         switch period {
         case .week7:
             let today = cal.startOfDay(for: selectedDate)
@@ -58,38 +60,38 @@ struct HomeView: View {
             let dayStart = cal.startOfDay(for: day)
             let dayEnd = cal.date(byAdding: .day, value: 1, to: dayStart)!
             let filtered = workouts.filter { $0.startDate >= dayStart && $0.startDate < dayEnd }
-            
+
             let df = DateFormatter()
             df.dateFormat = "M월 d일"
             let label = df.string(from: day)
             let km = filtered.reduce(0.0) { $0 + $1.distanceKm }
             let duration = filtered.reduce(0.0) { $0 + $1.duration }
             return SelectedBarSummary(label: label, km: km, runCount: filtered.count, duration: duration)
-            
+
         case .month:
             let interval = cal.dateInterval(of: .month, for: selectedDate)!
             guard let dayStart = cal.date(byAdding: .day, value: selection - 1, to: interval.start) else { return nil }
             let dayEnd = cal.date(byAdding: .day, value: 1, to: dayStart)!
             let filtered = workouts.filter { $0.startDate >= dayStart && $0.startDate < dayEnd }
-            
+
             let df = DateFormatter()
             df.dateFormat = "M월 d일"
             let label = df.string(from: dayStart)
             let km = filtered.reduce(0.0) { $0 + $1.distanceKm }
             let duration = filtered.reduce(0.0) { $0 + $1.duration }
             return SelectedBarSummary(label: label, km: km, runCount: filtered.count, duration: duration)
-            
+
         case .year:
             let interval = cal.dateInterval(of: .year, for: selectedDate)!
             guard let mStart = cal.date(byAdding: .month, value: selection - 1, to: interval.start) else { return nil }
             let mEnd = cal.date(byAdding: .month, value: 1, to: mStart)!
             let filtered = workouts.filter { $0.startDate >= mStart && $0.startDate < mEnd }
-            
+
             let label = "\(yearNum)년 \(selection)월"
             let km = filtered.reduce(0.0) { $0 + $1.distanceKm }
             let duration = filtered.reduce(0.0) { $0 + $1.duration }
             return SelectedBarSummary(label: label, km: km, runCount: filtered.count, duration: duration)
-            
+
         case .all:
             let filtered = workouts.filter { cal.component(.year, from: $0.startDate) == selection }
             let label = "\(selection)년"
@@ -107,19 +109,19 @@ struct HomeView: View {
                     dateNavigator
                     hero
                     barChart
-                    
+
                     // 활동 통계 타이틀 및 주간 빈도 카드
                     Text(navigatorLabel.isEmpty ? "전체 통계" : "\(navigatorLabel) 통계")
                         .font(.system(size: 20, weight: .bold))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 4)
                         .padding(.top, 16)
-                    
+
                     VStack(alignment: .leading, spacing: 6) {
                         Text("러닝")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(.secondary)
-                        
+
                         HStack(alignment: .firstTextBaseline, spacing: 2) {
                             Text(runsPerWeekString)
                                 .font(.system(size: 34, weight: .black))
@@ -133,14 +135,15 @@ struct HomeView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(18)
                     .cardStyle()
-                    
+
                     MetricGrid(metrics: metrics)
-                    
+
                     if workouts.isEmpty {
                         emptyCard
                     } else {
                         streakCard
                         levelCard
+                        prCard
                     }
                 }
                 .padding(.horizontal, 20)
@@ -212,11 +215,11 @@ struct HomeView: View {
                             .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(.white)
                         Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 13, weight: .bold))
+                        Image(systemName: "xmark")
+                            .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(.white.opacity(0.8))
                     }
-                    
+
                     HStack(spacing: 0) {
                         metricColumnWhite(value: "\(detail.runCount)", label: "러닝")
                         metricColumnWhite(value: Fmt.km(detail.km, digits: detail.km >= 100 ? 0 : 2), label: Fmt.distanceLabel())
@@ -241,12 +244,12 @@ struct HomeView: View {
                         .font(.system(size: 64, weight: .black))
                         .italic()
                         .monospacedDigit()
-                    
+
                     Text(Fmt.distanceLabel())
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(.secondary)
                         .padding(.top, -2)
-                    
+
                     HStack(spacing: 0) {
                         metricColumn(value: "\(summary.runCount)", label: "러닝")
                         metricColumn(value: Fmt.pace(summary.avgPace) == "-'--\"" ? "–" : Fmt.pace(summary.avgPace), label: "평균 페이스")
@@ -291,12 +294,12 @@ struct HomeView: View {
         let isMiles = Fmt.useMiles
         let factor = isMiles ? 1.60934 : 1.0
         let barsData = bars.map { BarDatum(id: $0.id, label: $0.label, km: $0.km / factor) }
-        
+
         let rawMaxVal = barsData.map(\.km).max() ?? 0
         let maxVal = max(rawMaxVal > 0 ? ceil(rawMaxVal / 10) * 10 : 10, 1.0)
         let selection = selectedBar[period] ?? -1
         let dense = bars.count > 14
-        
+
         let activeBars = barsData.filter { $0.km > 0 }
         let avgVal = activeBars.isEmpty ? 0 : (barsData.map(\.km).reduce(0, +) / Double(barsData.count))
         let unit = Fmt.distanceUnit().lowercased()
@@ -309,23 +312,23 @@ struct HomeView: View {
                     let plotH: CGFloat = 100 // 실제 막대 그래프 플롯 영역 높이 고정
                     let labelW: CGFloat = 35
                     let lineW = w - labelW - 10
-                    
+
                     ZStack(alignment: .leading) {
                         // Y = 0 (100% - Top)
                         drawGridRow(y: 0, val: "\(Int(maxVal))", lineW: lineW, w: w)
-                        
+
                         // Y = 100 * 1/3 = 33.3 (66.6%)
                         drawGridRow(y: plotH / 3, val: "\(Int(maxVal * 2 / 3))", lineW: lineW, w: w)
-                        
+
                         // Y = 100 * 2/3 = 66.6 (33.3%)
                         drawGridRow(y: plotH * 2 / 3, val: "\(Int(maxVal / 3))", lineW: lineW, w: w)
-                        
+
                         // Y = 100 (0% - Bottom)
                         drawGridRow(y: plotH, val: "0\(unit)", lineW: lineW, w: w)
                     }
                 }
                 .frame(height: 122)
-                
+
                 // 2. 평균 점선 (avgVal > 0 일 때 표시)
                 if avgVal > 0 {
                     let avgRatio = avgVal / maxVal
@@ -338,7 +341,7 @@ struct HomeView: View {
                                 path.addLine(to: CGPoint(x: geo.size.width - 45, y: y))
                             }
                             .stroke(Color.secondary.opacity(0.35), style: StrokeStyle(lineWidth: 0.8, lineCap: .round, dash: [3, 3]))
-                            
+
                             Text(String(format: "%.1f", avgVal))
                                 .font(.system(size: 9, weight: .bold))
                                 .foregroundStyle(.secondary)
@@ -348,7 +351,7 @@ struct HomeView: View {
                     }
                     .frame(height: 122)
                 }
-                
+
                 // 3. 차트 막대 그래프
                 HStack(alignment: .bottom, spacing: dense ? 3 : 6) {
                     ForEach(barsData) { bar in
@@ -361,14 +364,14 @@ struct HomeView: View {
                             } else {
                                 Spacer(minLength: 0)
                             }
-                            
+
                             Capsule()
                                 .fill(bar.km == 0
                                       ? Color(.quaternarySystemFill)
                                       : bar.id == selection ? Color.primary : Theme.accent)
                                 .frame(width: dense ? 6 : 14)
                                 .frame(height: bar.km > 0 ? max(8, bar.km / maxVal * 100) : 3)
-                            
+
                             // 아래의 라벨 슬롯 (ZStack 내부 높이 맞춤용)
                             Color.clear.frame(height: 22)
                         }
@@ -391,7 +394,7 @@ struct HomeView: View {
                 .frame(height: 122)
             }
             .frame(height: 122)
-            
+
             // 4. X축 기간 라벨 (막대 아래에 정밀 매치)
             HStack(spacing: dense ? 3 : 6) {
                 ForEach(barsData) { bar in
@@ -418,7 +421,7 @@ struct HomeView: View {
                 path.addLine(to: CGPoint(x: lineW, y: y))
             }
             .stroke(Color.secondary.opacity(0.12), lineWidth: 0.5)
-            
+
             Text(val)
                 .font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(.secondary.opacity(0.8))
@@ -516,7 +519,7 @@ struct HomeView: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text("다음 레벨까지 \(Fmt.km(remain, digits: 1)) km")
+                Text("다음 레벨까지 \(Fmt.km(remain, digits: 1)) \(Fmt.distanceUnit().lowercased())")
                     .font(.system(size: 12))
                     .monospacedDigit()
                     .foregroundStyle(.tertiary)
@@ -526,7 +529,7 @@ struct HomeView: View {
                     .font(.system(size: 34, weight: .heavy))
                     .monospacedDigit()
                     .contentTransition(.numericText())
-                Text("km 누적")
+                Text("\(Fmt.distanceUnit().lowercased()) 누적")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.secondary)
             }
@@ -546,6 +549,67 @@ struct HomeView: View {
         .cardStyle()
     }
 
+    // MARK: - 개인 기록 (PR)
+
+    private var prCard: some View {
+        let longest = workouts.max(by: { $0.distanceKm < $1.distanceKm })
+        let best5 = workouts.filter { $0.distanceKm >= 5 }.compactMap(\.paceSecPerKm).min()
+        let best10 = workouts.filter { $0.distanceKm >= 10 }.compactMap(\.paceSecPerKm).min()
+
+        return VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Text("개인 기록")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Image(systemName: "trophy.fill")
+                    .font(.system(size: 17))
+                    .foregroundStyle(Theme.accent)
+            }
+            HStack(spacing: 0) {
+                prItem(
+                    value: longest.map { Fmt.km($0.distanceKm, digits: 1) } ?? "–",
+                    unit: Fmt.distanceUnit().lowercased(),
+                    label: "최장 거리"
+                )
+                prItem(
+                    value: best5.map { Fmt.pace($0) } ?? "–",
+                    unit: "",
+                    label: "5K+ 최고 페이스"
+                )
+                prItem(
+                    value: best10.map { Fmt.pace($0) } ?? "–",
+                    unit: "",
+                    label: "10K+ 최고 페이스"
+                )
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 20)
+        .cardStyle()
+    }
+
+    private func prItem(value: String, unit: String, label: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text(value)
+                    .font(.system(size: 20, weight: .heavy))
+                    .monospacedDigit()
+                if !unit.isEmpty {
+                    Text(unit)
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Text(label)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     // MARK: - 빈 상태
 
     private var emptyCard: some View {
@@ -559,7 +623,7 @@ struct HomeView: View {
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-            
+
             Button {
                 if HealthKitManager.shared.authRequested {
                     showHealthKitStatus = true
@@ -602,9 +666,9 @@ struct HomeView: View {
                             .background(Color(.tertiarySystemFill), in: Circle())
                     }
                     .buttonStyle(.plain)
-                    
+
                     Spacer()
-                    
+
                     Menu {
                         ForEach(availableDates, id: \.self) { date in
                             Button {
@@ -634,9 +698,9 @@ struct HomeView: View {
                         .padding(.vertical, 7)
                         .background(Color(.tertiarySystemFill), in: Capsule())
                     }
-                    
+
                     Spacer()
-                    
+
                     Button {
                         navigateDate(by: 1)
                     } label: {
@@ -691,15 +755,15 @@ struct HomeView: View {
         let cal = Calendar.current
         let dates = workouts.map { $0.startDate }
         guard !dates.isEmpty else { return [Date()] }
-        
+
         var uniqueComponents = Set<DateComponents>()
         var result: [Date] = []
-        
+
         // Always include current date as an option
         let currentComponents = cal.dateComponents(period == .month ? [.year, .month] : [.year], from: .now)
         uniqueComponents.insert(currentComponents)
         result.append(cal.date(from: currentComponents) ?? .now)
-        
+
         for d in dates {
             let comp = cal.dateComponents(period == .month ? [.year, .month] : [.year], from: d)
             if !uniqueComponents.contains(comp) {
@@ -709,7 +773,7 @@ struct HomeView: View {
                 }
             }
         }
-        
+
         return result.sorted(by: >)
     }
 }

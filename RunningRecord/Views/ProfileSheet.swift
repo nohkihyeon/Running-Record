@@ -45,29 +45,30 @@ struct ProfileSheet: View {
                 List {
                     Section {
                         // 1. 건강 앱 연동 설정
-                        HStack {
-                            Text("건강 앱 연동")
-                                .font(.system(size: 15))
-                            Spacer()
-                            Text(HealthKitManager.shared.authRequested ? "연결됨" : "미연결")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(HealthKitManager.shared.authRequested ? .green : .secondary)
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(.secondary)
-                        }
-                        .contentShape(Rectangle())
-                        .onTapGesture {
+                        Button {
                             showHealthStatus = true
+                        } label: {
+                            HStack {
+                                Text("건강 앱 연동")
+                                    .font(.system(size: 15))
+                                    .foregroundStyle(.primary)
+                                Spacer()
+                                Text(HealthKitManager.shared.authRequested ? "연결됨" : "미연결")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(HealthKitManager.shared.authRequested ? .green : .secondary)
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                            }
                         }
-                        
+
                         // 2. 단위 선택 (킬로미터 / 마일)
                         Picker("단위", selection: $useMiles) {
                             Text("킬로미터").tag(false)
                             Text("마일").tag(true)
                         }
                         .pickerStyle(.navigationLink)
-                        
+
                         // 3. 기본 신발 선택
                         Picker("기본 신발", selection: $defaultShoeId) {
                             Text("없음").tag(UUID?.none)
@@ -76,7 +77,7 @@ struct ProfileSheet: View {
                             }
                         }
                         .pickerStyle(.navigationLink)
-                        
+
                         // 4. Supabase 동기화 페이지 연결
                         NavigationLink {
                             SyncView()
@@ -92,7 +93,7 @@ struct ProfileSheet: View {
                     }
                 }
                 .scrollContentBackground(.hidden)
-                
+
                 // 애플 감성 하단 버전 푸터
                 Text("러닝 레코드 v1.0")
                     .font(.system(size: 11))

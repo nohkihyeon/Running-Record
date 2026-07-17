@@ -1,0 +1,13 @@
+# 라인 엔딩 자동 정규화 (저장소에는 LF로 커밋)
+* text=auto
+
+# Swift/프로젝트 파일은 텍스트로 취급
+*.swift text
+*.pbxproj text
+*.entitlements text
+*.md text
+*.json text
+
+# 바이너리
+*.png binary
+*.jpg binary

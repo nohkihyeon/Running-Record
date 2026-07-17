@@ -22,9 +22,9 @@ extension View {
     }
 }
 
-/// 신발 수명 게이지 시맨틱 컬러: 초록 → 노랑 → 빨강
+/// 신발 수명 게이지 시맨틱 컬러: 안전(액센트) → 경고(노랑) → 교체 요망(빨강)
 func gaugeColor(for fraction: Double) -> Color {
-    if fraction < 0.7 { return .green }
+    if fraction < 0.7 { return Theme.accent }
     if fraction < 0.9 { return .yellow }
     return .red
 }
@@ -32,18 +32,32 @@ func gaugeColor(for fraction: Double) -> Color {
 // MARK: - 포매터
 
 enum Fmt {
-    /// 초/km → "6'33\""
+    static var useMiles: Bool {
+        UserDefaults.standard.bool(forKey: "useMiles")
+    }
+
+    static func distanceUnit() -> String {
+        useMiles ? "MI" : "KM"
+    }
+
+    static func distanceLabel() -> String {
+        useMiles ? "마일" : "킬로미터"
+    }
+
+    /// 초/km 또는 초/mile → "6'33\""
     static func pace(_ secPerKm: Double?) -> String {
         guard let s = secPerKm, s.isFinite, s > 0 else { return "-'--\"" }
-        let m = Int(s) / 60
-        let sec = Int(s) % 60
+        let val = useMiles ? s * 1.60934 : s
+        let m = Int(val) / 60
+        let sec = Int(val) % 60
         return "\(m)'\(String(format: "%02d", sec))\""
     }
 
-    /// 초/km → "6:33" (구간 표기)
+    /// 초/km 또는 초/mile → "6:33" (구간 표기)
     static func paceColon(_ secPerKm: Double) -> String {
-        let m = Int(secPerKm) / 60
-        let sec = Int(secPerKm) % 60
+        let val = useMiles ? secPerKm * 1.60934 : secPerKm
+        let m = Int(val) / 60
+        let sec = Int(val) % 60
         return "\(m):\(String(format: "%02d", sec))"
     }
 
@@ -55,8 +69,31 @@ enum Fmt {
         return String(format: "%d:%02d", m, s)
     }
 
-    /// 천 단위 구분 + 소수점 자리 지정
+    /// 천 단위 구분 + 소수점 자리 지정 (자동 단위 변환 적용)
     static func km(_ v: Double, digits: Int = 2) -> String {
+        let val = useMiles ? v / 1.60934 : v
+        let f = NumberFormatter()
+        f.numberStyle = .decimal
+        f.minimumFractionDigits = digits
+        f.maximumFractionDigits = digits
+        return f.string(from: NSNumber(value: val)) ?? "0"
+    }
+
+    /// 순수 정수 포매터 — 단위 변환 없음 (심박수·파워·케이던스·칼로리·고도 등)
+    static func int(_ v: Double) -> String {
+        let f = NumberFormatter()
+        f.numberStyle = .decimal
+        f.maximumFractionDigits = 0
+        return f.string(from: NSNumber(value: v)) ?? "0"
+    }
+
+    /// 거리(km 저장값) 전용 정수 포매터 — 마일 모드 시 자동 변환
+    static func intKm(_ v: Double) -> String {
+        int(useMiles ? v / 1.60934 : v)
+    }
+
+    /// 순수 소수 포매터 — 단위 변환 없음 (고도 m 등)
+    static func num(_ v: Double, digits: Int = 1) -> String {
         let f = NumberFormatter()
         f.numberStyle = .decimal
         f.minimumFractionDigits = digits
@@ -64,10 +101,17 @@ enum Fmt {
         return f.string(from: NSNumber(value: v)) ?? "0"
     }
 
-    static func int(_ v: Double) -> String {
-        let f = NumberFormatter()
-        f.numberStyle = .decimal
-        f.maximumFractionDigits = 0
-        return f.string(from: NSNumber(value: v)) ?? "0"
+    static func dateWithWeekday(_ date: Date) -> String {
+        let df = DateFormatter()
+        df.dateFormat = "yyyy년 M월 d일 E요일"
+        df.locale = Locale(identifier: "ko_KR")
+        return df.string(from: date)
+    }
+
+    static func dateTimeWithWeekday(_ date: Date) -> String {
+        let df = DateFormatter()
+        df.dateFormat = "yyyy년 M월 d일 E요일 HH:mm"
+        df.locale = Locale(identifier: "ko_KR")
+        return df.string(from: date)
     }
 }

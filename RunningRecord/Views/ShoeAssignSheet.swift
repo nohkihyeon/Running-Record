@@ -16,7 +16,7 @@ struct ShoeAssignSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("신발 선택")
                     .font(.system(size: 20, weight: .bold))
-                Text(workout.startDate.formatted(.dateTime.year().month(.defaultDigits).day()) + " 러닝에 할당")
+                Text(Fmt.dateWithWeekday(workout.startDate) + " 러닝에 할당")
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
             }
@@ -26,6 +26,46 @@ struct ShoeAssignSheet: View {
 
             ScrollView {
                 VStack(spacing: 8) {
+                    // 신발 선택 안 함 옵션 (할당 해제)
+                    Button {
+                        unassign()
+                    } label: {
+                        HStack(spacing: 12) {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 12)
+                                    .fill(Color.primary.opacity(0.045))
+                                Image(systemName: "xmark.circle")
+                                    .font(.system(size: 20))
+                                    .foregroundStyle(.secondary)
+                            }
+                            .frame(width: 52, height: 52)
+
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("신발 선택 안 함")
+                                    .font(.system(size: 15, weight: .semibold))
+                                Text("이 러닝에 할당된 신발을 해제합니다.")
+                                    .font(.system(size: 11.5))
+                                    .foregroundStyle(.secondary)
+                            }
+
+                            Spacer()
+
+                            if workout.shoe == nil {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.system(size: 22))
+                                    .foregroundStyle(.black, Theme.accent)
+                            }
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 10)
+                        .background(
+                            workout.shoe == nil ? Theme.accent.opacity(0.09) : Color.primary.opacity(0.045),
+                            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.bottom, 4)
+
                     ForEach(activeShoes) { shoe in
                         Button {
                             assign(shoe)
@@ -68,7 +108,7 @@ struct ShoeAssignSheet: View {
                             .overlay(Capsule().strokeBorder(Theme.accent.opacity(0.4), lineWidth: 1))
                     }
                 }
-                Text("누적 \(Fmt.km(shoe.totalKm, digits: 1)) km")
+                Text("누적 \(Fmt.km(shoe.totalKm, digits: 1)) \(Fmt.distanceUnit().lowercased())")
                     .font(.system(size: 12.5))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
@@ -96,6 +136,17 @@ struct ShoeAssignSheet: View {
             return
         }
         workout.shoe = shoe
+        try? context.save()
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        dismiss()
+    }
+
+    private func unassign() {
+        guard workout.shoe != nil else {
+            dismiss()
+            return
+        }
+        workout.shoe = nil
         try? context.save()
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         dismiss()

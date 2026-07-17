@@ -66,9 +66,8 @@ final class Shoe {
 
     var averagePaceString: String {
         guard let pace = averagePaceSecPerKm, pace.isFinite, pace > 0 else { return "-:--" }
-        let m = Int(pace) / 60
-        let sec = Int(pace) % 60
-        return String(format: "%d:%02d", m, sec)
+        // 마일 모드 시 단위 변환 포함 (다른 화면 페이스 표기와 일치)
+        return Fmt.paceColon(pace)
     }
 
     var totalDurationString: String {

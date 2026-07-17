@@ -3,49 +3,30 @@
 디자인 브리프 + `Run Mileage Tracker.dc.html` 프로토타입을 그대로 옮긴 iOS 네이티브 앱.
 Xcode 26.6 / iOS 26 기준. 서버 없음, 100% 온디바이스 (SwiftData + HealthKit).
 
-## 1. 프로젝트 생성
+## 1. 열기
 
-1. Xcode → **File → New → Project → iOS → App**
-2. Product Name: `RunningRecord` / Interface: **SwiftUI** / Language: **Swift** / Storage: **None** (SwiftData 체크 안 함 — 코드에서 직접 설정)
-3. Minimum Deployment: **iOS 26.0**
+저장소 루트의 `RunningRecord.xcodeproj`를 열면 끝. 프로젝트/타겟 설정(HealthKit capability, Background Delivery entitlement, Info.plist 권한 문구)이 전부 저장소에 포함되어 있어 별도 세팅이 필요 없다.
 
-## 2. 파일 추가
+- Signing & Capabilities에서 **팀만 본인 것으로** 바꾸면 실기기 빌드 가능
+- Minimum Deployment: **iOS 26**
 
-1. 자동 생성된 `ContentView.swift`와 `RunningRecordApp.swift`를 **삭제**
-2. 이 폴더의 `RunningRecord/` 안 Swift 파일 13개를 전부 프로젝트 네비게이터로 드래그
-   (Copy items if needed 체크, 타겟 체크 확인)
+## 2. 디렉토리 구조
 
-| 파일 | 역할 |
-|---|---|
-| RunningRecordApp.swift | 앱 엔트리 + SwiftData 컨테이너 |
-| RootView.swift | 3탭 구조 + 온보딩 분기 |
-| Models.swift | Shoe / RunWorkout SwiftData 모델 |
-| Theme.swift | 볼트 그린 액센트, 카드 스타일, 포매터 |
-| HealthKitManager.swift | 앵커 쿼리 + 백그라운드 딜리버리 + 심박/경로 |
-| MapSnapshotService.swift | 지도 썸네일 스냅샷 + 디스크 캐시 |
-| PeriodStats.swift | 7일/30일/월/연 집계 + 스트릭 |
-| Components.swift | 신발 칩, 썸네일, 지표 그리드, 게이지 등 |
-| HomeView.swift | 홈 대시보드 |
-| RunsListView.swift | 운동 목록 |
-| WorkoutDetailView.swift | 운동 상세 (구간/심박/고도) |
-| ShoesView.swift | 신발장 + 등록 시트 |
-| ShoeAssignSheet.swift / ProfileSheet.swift / OnboardingView.swift | 시트·온보딩 |
+폴더 동기화 그룹(File System Synchronized Group)이라 파일을 추가하면 자동으로 타겟에 포함된다.
 
-## 3. Capabilities
+```
+Running-Record/
+├── RunningRecord.xcodeproj
+└── RunningRecord/
+    ├── App/        앱 엔트리(RunningRecordApp), 탭 루트(RootView), 테마·포매터(Theme)
+    ├── Models/     SwiftData 모델(Models), 기간 집계·스트릭(PeriodStats)
+    ├── Services/   HealthKit 연동, 지도 스냅샷 캐시, Supabase 동기화
+    ├── Views/      홈·운동 목록·운동 상세·풀스크린 지도·신발장·시트·온보딩·공유 카드
+    ├── Assets.xcassets
+    └── RunningRecord.entitlements  (healthkit + background-delivery)
+```
 
-타겟 → **Signing & Capabilities → + Capability → HealthKit** 추가 후:
-
-- ✅ **Background Delivery** 체크 (필수 — 앱 열기 전 백그라운드 동기화의 핵심)
-
-## 4. Info.plist
-
-타겟 → Info 탭에 키 추가:
-
-| Key | Value |
-|---|---|
-| `NSHealthShareUsageDescription` | 러닝 기록(거리·시간·심박수·경로)을 자동으로 가져오기 위해 건강 데이터 읽기 권한이 필요합니다. |
-
-## 5. 실행
+## 3. 실행
 
 - **실기기 권장.** 경로(지도)·심박수는 Apple Watch/실기기 러닝 기록에서만 나옴
 - 시뮬레이터로 볼 땐: 건강 앱 열고 → 활동 → 운동 데이터를 수동 추가하면 목록/통계는 확인 가능 (지도 썸네일은 플레이스홀더로 표시)

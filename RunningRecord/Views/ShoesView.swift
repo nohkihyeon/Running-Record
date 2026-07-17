@@ -2,14 +2,17 @@ import SwiftUI
 import SwiftData
 import PhotosUI
 
-/// 신발장 — 카드(사진·이름·게이지), 컨텍스트 메뉴로 기본/은퇴/삭제
+/// 신발장 — 카드(사진·이름·게이지), 컨텍스트 메뉴로 기본/방출/삭제
 struct ShoesView: View {
     @Query(sort: \Shoe.createdAt) private var shoes: [Shoe]
     @Environment(\.modelContext) private var context
+    @Environment(\.colorScheme) private var scheme
     @State private var showAdd = false
     @State private var shoeToEdit: Shoe?
     @State private var deleteTarget: Shoe?
     @State private var selectedDetailShoe: Shoe?
+    /// 단위(km/mi) 변경 시 뷰 갱신용 구독
+    @AppStorage("useMiles") private var useMiles = false
 
     var body: some View {
         NavigationStack {
@@ -106,26 +109,11 @@ struct ShoesView: View {
         }
     }
 
+    /// 신발장 카드 레이아웃 그대로 이미지로 렌더해 공유
     private func shareShoe(_ shoe: Shoe) {
-        let text = """
-        👟 내 러닝 신발: \(shoe.name)
-        🏃‍♂️ 누적 거리: \(Fmt.km(shoe.totalKm, digits: 1)) km
-        🔢 달리기 횟수: \(shoe.runCount)회
-        ⏱️ 평균 페이스: \(shoe.averagePaceString)/km
-        📅 \(shoe.isRetired ? shoe.activePeriodString : "\(shoe.activePeriodString) (사용 중)")
-        """
-        let av = UIActivityViewController(activityItems: [text], applicationActivities: nil)
-        
-        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-           let rootVC = windowScene.windows.first?.rootViewController {
-            // iPad support
-            if let popover = av.popoverPresentationController {
-                popover.sourceView = rootVC.view
-                popover.sourceRect = CGRect(x: rootVC.view.bounds.midX, y: rootVC.view.bounds.midY, width: 0, height: 0)
-                popover.permittedArrowDirections = []
-            }
-            rootVC.present(av, animated: true, completion: nil)
-        }
+        let card = ShoeShareCard(shoe: shoe)
+        guard let image = renderShareImage(card, width: 380, scheme: scheme) else { return }
+        presentShareSheet(items: [image])
     }
 }
 
@@ -156,7 +144,7 @@ struct ShoeCard: View {
                             badge("기본", color: Theme.accent)
                         }
                         if shoe.isRetired {
-                            badge("은퇴", color: .secondary)
+                            badge("방출", color: .secondary)
                         }
                     }
 
@@ -167,7 +155,7 @@ struct ShoeCard: View {
                             .overlay(
                                 Circle()
                                     .trim(from: 0.0, to: CGFloat(shoe.progress))
-                                    .stroke(Theme.accent, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                                    .stroke(gaugeColor(for: shoe.progress), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
                                     .rotationEffect(.degrees(-90))
                             )
                             .frame(width: 14, height: 14)
@@ -176,7 +164,7 @@ struct ShoeCard: View {
                             Text("\(Fmt.km(shoe.totalKm, digits: shoe.totalKm.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 1))")
                                 .font(.system(size: 13.5, weight: .bold))
                                 .foregroundStyle(.primary)
-                            Text("/ \(Fmt.int(shoe.goalKm)) \(Fmt.distanceUnit())")
+                            Text("/ \(Fmt.intKm(shoe.goalKm)) \(Fmt.distanceUnit())")
                                 .font(.system(size: 10, weight: .bold))
                                 .foregroundStyle(.secondary)
                         }
@@ -196,8 +184,10 @@ struct ShoeCard: View {
                     Button {
                         onToggleDefault()
                     } label: {
-                        Label("기본으로 설정", systemImage: "star")
+                        Label(shoe.isDefault ? "기본 신발로 사용 중" : "기본으로 설정",
+                              systemImage: shoe.isDefault ? "star.fill" : "star")
                     }
+                    .disabled(shoe.isDefault || shoe.isRetired)
                     Button {
                         onWorkouts()
                     } label: {
@@ -211,7 +201,7 @@ struct ShoeCard: View {
                     Button {
                         onToggleRetire()
                     } label: {
-                        Label(shoe.isRetired ? "은퇴 해제" : "은퇴", systemImage: "clock")
+                        Label(shoe.isRetired ? "방출 해제" : "방출", systemImage: "clock")
                     }
                     Button(role: .destructive) {
                         onDelete()
